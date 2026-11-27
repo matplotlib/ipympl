@@ -19,7 +19,7 @@ except ModuleNotFoundError:
 import io
 import json
 from base64 import b64encode
-from threading import Lock
+from threading import Lock, RLock
 
 try:
     from collections.abc import Iterable
@@ -92,8 +92,15 @@ cursors_str = {
     cursors.WAIT: 'wait',
 }
 
-# threading.Lock to prevent multiple threads from accessing globals such as Gcf
-_lock = Lock()
+# Lock serializing access to globals such as Gcf as well as message handling,
+# drawing and timer callbacks of all canvases. With ipykernel >= 7, comm
+# messages may be handled in several threads (kernel subshells), e.g., when a
+# figure is displayed in multiple frontends. Matplotlib is not thread-safe, and
+# concurrent draws of a figure can trigger an endless redraw loop between
+# frontends. A single lock avoids deadlocks from inconsistent lock ordering; it
+# is reentrant as handling a message may draw, and event callbacks may create
+# or show figures.
+_lock = RLock()
 
 
 
@@ -158,7 +165,8 @@ class Toolbar(DOMWidget, NavigationToolbar2WebAgg):
 
     def export(self):
         buf = io.BytesIO()
-        self.canvas.figure.savefig(buf, format='png', dpi='figure')
+        with _lock:
+            self.canvas.figure.savefig(buf, format='png', dpi='figure')
         # Figure width in pixels
         pwidth = self.canvas.figure.get_figwidth() * self.canvas.figure.get_dpi()
         # Scale size to match widget on HiDPI monitors.
@@ -209,6 +217,14 @@ class Toolbar(DOMWidget, NavigationToolbar2WebAgg):
             "The Toolbar properties 'orientation' and 'collapsed' are deprecated.",
             DeprecationWarning,
         )
+
+
+class _LockedTimer(TimerTornado):
+    """Timer running its callbacks under the module lock (see `_lock`)."""
+
+    def _on_timer(self):
+        with _lock:
+            super()._on_timer()
 
 
 class Canvas(DOMWidget, FigureCanvasWebAggCore):
@@ -293,24 +309,25 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
         DOMWidget.send_state(self, key=keys)
 
     def _handle_message(self, object, content, buffers):
-        # Every content has a "type".
-        if content['type'] == 'closing':
-            self._closed = True
+        with _lock:
+            # Every content has a "type".
+            if content['type'] == 'closing':
+                self._closed = True
 
-        elif content['type'] == 'initialized':
-            # We stop syncing data url, the front-end is there and
-            # ready to receive diffs
-            self.syncing_data_url = False
+            elif content['type'] == 'initialized':
+                # We stop syncing data url, the front-end is there and
+                # ready to receive diffs
+                self.syncing_data_url = False
 
-            _, _, w, h = self.figure.bbox.bounds
-            self.manager.resize(w, h)
+                _, _, w, h = self.figure.bbox.bounds
+                self.manager.resize(w, h)
 
-        elif content['type'] == 'set_dpi_ratio':
-            Canvas.current_dpi_ratio = content['dpi_ratio']
-            self.manager.handle_json(content)
+            elif content['type'] == 'set_dpi_ratio':
+                Canvas.current_dpi_ratio = content['dpi_ratio']
+                self.manager.handle_json(content)
 
-        else:
-            self.manager.handle_json(content)
+            else:
+                self.manager.handle_json(content)
 
     def send_json(self, content):
         # Change in the widget state?
@@ -386,7 +403,8 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
         buf = io.BytesIO()
 
         # Call savefig WITHOUT any parameters - fully respects all rcParams
-        self.figure.savefig(buf)
+        with _lock:
+            self.figure.savefig(buf)
 
         # Get the format that was used
         fmt = rcParams.get('savefig.format', 'png')
@@ -401,8 +419,12 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
         }
         self.send({'data': json.dumps(msg_data)}, buffers=[data])
 
+    def draw(self):
+        with _lock:
+            super().draw()
+
     def new_timer(self, *args, **kwargs):
-        return TimerTornado(*args, **kwargs)
+        return _LockedTimer(*args, **kwargs)
 
     def _repr_mimebundle_(self, **kwargs):
         # now happens before the actual display call.
@@ -413,7 +435,8 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
             plaintext = plaintext[:110] + '…'
 
         buf = io.BytesIO()
-        self.figure.savefig(buf, format='png', dpi='figure')
+        with _lock:
+            self.figure.savefig(buf, format='png', dpi='figure')
 
         base64_image = b64encode(buf.getvalue()).decode('utf-8')
         self._data_url = f'data:image/png;base64,{base64_image}'
