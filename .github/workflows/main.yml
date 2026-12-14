@@ -12,7 +12,7 @@ on:
 
 defaults:
   run:
-    shell: bash -l {0}
+    shell: bash -el {0}
 
 jobs:
   build:
@@ -46,14 +46,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, macos]
-        python: ['3.9', '3.13', '3.14']
+        python: ['3.11', '3.13', '3.14']
         mpl-version: ['latest']
         dist: ['ipympl*.whl']
         include:
-          # Earliest supported Matplotlib, needs python <= 3.10
+          # Earliest supported Matplotlib
           - os: ubuntu
-            python: '3.9'
-            mpl-version: '3.5'
+            python: '3.11'
+            mpl-version: '3.7'
             dist: 'ipympl*.whl'
           # Install from sdist not wheel
           - os: ubuntu
@@ -78,7 +78,7 @@ jobs:
 
       - if: matrix.mpl-version != 'latest'
         name: Install matplotlib pinned
-        run: micromamba install matplotlib=${{ matrix.mpl-version}}.*
+        run: micromamba install matplotlib=${{ matrix.mpl-version}}.* "ipython<9"
 
       - uses: actions/download-artifact@v4
         with:
