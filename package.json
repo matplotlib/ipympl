@@ -53,7 +53,7 @@
     "devDependencies": {
         "@babel/core": "^7.5.0",
         "@babel/preset-env": "^7.5.0",
-        "@jupyterlab/builder": "^4.5.11",
+        "@jupyter/builder": "^1.4.0",
         "@jupyterlab/testutils": "^4.6.7",
         "@phosphor/application": "^1.7.3",
         "@phosphor/widgets": "^1.9.3",
