@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, macos]
-        python: ['3.11', '3.13', '3.14']
+        python: ['3.11', '3.14', '3.15']
         mpl-version: ['latest']
         dist: ['ipympl*.whl']
         include:
@@ -57,7 +57,7 @@ jobs:
             dist: 'ipympl*.whl'
           # Install from sdist not wheel
           - os: ubuntu
-            python: '3.11'
+            python: '3.15'
             mpl-version: 'latest'
             dist: 'ipympl*.tar.gz'
 
@@ -123,7 +123,7 @@ jobs:
         if: always() && matrix.os == 'ubuntu'
         uses: actions/upload-artifact@v7
         with:
-          name: ui-test-output-${{ matrix.os }}-${{ matrix.python }}-${{ matrix.mpl-version }}
+          name: ui-test-output-${{ matrix.os }}-${{ matrix.python }}-${{ matrix.mpl-version }}${{ contains(matrix.dist, 'tar.gz') && '-sdist' || '' }}
           path: |
             ui-tests/playwright-report
             ui-tests/test-results

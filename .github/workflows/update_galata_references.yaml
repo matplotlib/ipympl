@@ -28,7 +28,7 @@ jobs:
         with:
           environment-file: dev-environment.yml
           create-args: >-
-            python=3.11
+            python=3.14
 
       - name: Install ipympl
         run: pip install .

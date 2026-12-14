@@ -25,7 +25,7 @@ try:
     from collections.abc import Iterable
 except ImportError:
     # Python 2.7
-    from collections import Iterable
+    from collections.abc import Iterable
 
 import matplotlib
 import numpy as np
@@ -94,7 +94,6 @@ cursors_str = {
 
 # threading.Lock to prevent multiple threads from accessing globals such as Gcf
 _lock = Lock()
-
 
 
 def connection_info():
@@ -395,10 +394,7 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
         data = buf.getvalue()
 
         # Send to frontend with format metadata
-        msg_data = {
-            "type": "save",
-            "format": fmt
-        }
+        msg_data = {"type": "save", "format": fmt}
         self.send({'data': json.dumps(msg_data)}, buffers=[data])
 
     def new_timer(self, *args, **kwargs):
@@ -434,9 +430,7 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
                 </div>
                 <img src='{}' width={}/>
             </div>
-        """.format(
-            self._figure_label, self._data_url, width
-        )
+        """.format(self._figure_label, self._data_url, width)
 
         # Update the widget model properly for HTML embedding
         self._size = (width, height)
