@@ -46,14 +46,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu, macos]
-        python: ['3.9', '3.13', '3.14']
+        python: ['3.11', '3.13', '3.14']
         mpl-version: ['latest']
         dist: ['ipympl*.whl']
         include:
           # Earliest supported Matplotlib, needs python <= 3.10
           - os: ubuntu
-            python: '3.9'
-            mpl-version: '3.5'
+            python: '3.11'
+            mpl-version: '3.6'
             dist: 'ipympl*.whl'
           # Install from sdist not wheel
           - os: ubuntu
