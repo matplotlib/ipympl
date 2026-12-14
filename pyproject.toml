@@ -45,7 +45,7 @@ classifiers = [
 dependencies = [
     "ipython<10",
     "ipywidgets>=7.6.0,<9",
-    "matplotlib>=3.5.0,<4",
+    "matplotlib>=3.7.0,<4",
     "numpy",
     "pillow",
     "traitlets<6",

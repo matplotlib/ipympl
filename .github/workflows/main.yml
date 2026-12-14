@@ -50,10 +50,10 @@ jobs:
         mpl-version: ['latest']
         dist: ['ipympl*.whl']
         include:
-          # Earliest supported Matplotlib, needs python <= 3.10
+          # Earliest supported Matplotlib
           - os: ubuntu
             python: '3.11'
-            mpl-version: '3.6'
+            mpl-version: '3.7'
             dist: 'ipympl*.whl'
           # Install from sdist not wheel
           - os: ubuntu
