@@ -1,6 +1,5 @@
 """Tests for download functionality respecting rcParams."""
 
-import io
 import json
 from unittest.mock import MagicMock, patch
 
@@ -15,7 +14,7 @@ import pytest
         ("png", lambda buf: len(buf) > 0 and buf[:8] == b'\x89PNG\r\n\x1a\n'),
         ("pdf", lambda buf: buf[:4] == b'%PDF'),
         ("svg", lambda buf: b'<?xml' in buf or b'<svg' in buf),
-    ]
+    ],
 )
 def test_send_save_buffer_respects_format(format_name, signature_check):
     """Test that _send_save_buffer respects savefig.format rcParam."""

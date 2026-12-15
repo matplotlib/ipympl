@@ -15,7 +15,7 @@ jobs:
       with:
         environment-name: ipympl-release
         create-args: >-
-          python=3.12
+          python=3.14
           yarn
           ipywidgets
           jupyterlab
