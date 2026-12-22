@@ -300,6 +300,7 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
             # We stop syncing data url, the front-end is there and
             # ready to receive diffs
             self.syncing_data_url = False
+            self._closed = False
 
             _, _, w, h = self.figure.bbox.bounds
             self.manager.resize(w, h)
@@ -404,6 +405,7 @@ class Canvas(DOMWidget, FigureCanvasWebAggCore):
         # now happens before the actual display call.
         if hasattr(self, '_handle_displayed'):
             self._handle_displayed(**kwargs)
+        self._closed = False
         plaintext = repr(self)
         if len(plaintext) > 110:
             plaintext = plaintext[:110] + '…'
@@ -529,26 +531,31 @@ class _Backend_ipympl(_Backend):
             # # TODO: something to do when keyword block==False ?
             interactive = is_interactive()
 
-            manager = Gcf.get_active()
-            if manager is None:
+            managers = Gcf.get_all_fig_managers()
+            if not managers:
                 return
 
-            try:
-                display(manager.canvas)
-                # metadata=_fetch_figure_metadata(manager.canvas.figure)
+            for manager in managers:
+                try:
+                    if manager.canvas._closed:
+                        manager.canvas._closed = False
+                        display(manager.canvas)
+                        # metadata=_fetch_figure_metadata(manager.canvas.figure)
+                    else:
+                        manager.canvas.draw_idle()
 
-                # plt.figure adds an event which makes the figure in focus the
-                # active one. Disable this behaviour, as it results in
-                # figures being put as the active figure after they have been
-                # shown, even in non-interactive mode.
-                if hasattr(manager, '_cidgcf'):
-                    manager.canvas.mpl_disconnect(manager._cidgcf)
+                    # plt.figure adds an event which makes the figure in focus the
+                    # active one. Disable this behaviour, as it results in
+                    # figures being put as the active figure after they have been
+                    # shown, even in non-interactive mode.
+                    if hasattr(manager, '_cidgcf'):
+                        manager.canvas.mpl_disconnect(manager._cidgcf)
 
-                if not interactive:
-                    Gcf.figs.pop(manager.num, None)
-            finally:
-                if manager.canvas.figure in _Backend_ipympl._to_show:
-                    _Backend_ipympl._to_show.remove(manager.canvas.figure)
+                    if not interactive:
+                        Gcf.figs.pop(manager.num, None)
+                finally:
+                    if manager.canvas.figure in _Backend_ipympl._to_show:
+                        _Backend_ipympl._to_show.remove(manager.canvas.figure)
 
 
 def flush_figures():
@@ -563,7 +570,9 @@ def flush_figures():
                 active = {fm.canvas.figure for fm in Gcf.get_all_fig_managers()}
                 for fig in [fig for fig in _Backend_ipympl._to_show if fig in active]:
                     # display(fig.canvas, metadata=_fetch_figure_metadata(fig))
-                    display(fig.canvas)
+                    if fig.canvas._closed:
+                        fig.canvas._closed = False
+                        display(fig.canvas)
             finally:
                 # clear flags for next round
                 _Backend_ipympl._to_show = []
